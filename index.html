@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Joao Victor Miranda Dorneles | MK1 Portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800;900&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-arena: none;
+    --painel: rgba(14, 10, 9, 0.78);
+    --painel-card: rgba(20, 14, 12, 0.86);
+    --ouro: #d4af37;
+    --ouro-brilho: #ffe07d;
+    --sangue: #b80c09;
+    --sangue-vivo: #ff2e2e;
+    --texto: #f5f0e6;
+    --texto-dim: #b5a798;
+    --borda-ouro: rgba(212, 175, 55, 0.45);
+    --font-mk: 'Cinzel', serif;
+    --font-ui: 'Rajdhani', sans-serif;
+    --font-mono: 'Share Tech Mono', monospace;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    padding: 66px 16px 42px;
+    background-color: #070504;
+    color: var(--texto);
+    font: 500 16px/1.45 var(--font-ui);
+    overflow-x: hidden;
+  }
+
+  /* Camada de Fundo Renderizada com Pós-Processamento Cinematográfico */
+  .arena-backdrop {
+    position: fixed;
+    inset: -15px;
+    z-index: -3;
+    background-color: #0b0706;
+    background-image: var(--bg-arena);
+    background-size: cover;
+    background-position: center;
+    filter: contrast(1.16) saturate(1.22) brightness(0.78);
+    transform: scale(1.03);
+    transition: background-image 0.6s ease-in-out, opacity 0.5s ease;
+  }
+
+  /* Iluminação Volumétrica, Vinheta e Profundidade */
+  .arena-lighting {
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 50% 35%, rgba(255, 195, 110, 0.14) 0%, rgba(10, 6, 5, 0.76) 72%, rgba(4, 3, 3, 0.96) 100%),
+      linear-gradient(180deg, rgba(6, 4, 4, 0.68) 0%, rgba(6, 4, 4, 0.25) 45%, rgba(5, 3, 3, 0.9) 100%);
+  }
+
+  /* Partículas de Brasas Flutuantes */
+  #embers-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  /* Barra Superior Renderizada */
+  .mk-nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 30;
+    height: 54px;
+    padding: 0 20px;
+    background: linear-gradient(180deg, rgba(12, 8, 7, 0.95) 0%, rgba(12, 8, 7, 0.78) 100%);
+    border-bottom: 1px solid var(--borda-ouro);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(12px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .mk-brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    cursor: pointer;
+    background: none;
+    border: none;
+    color: var(--ouro-brilho);
+    font: 900 13px/1 var(--font-mk);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+  }
+  .mk-crest {
+    width: 26px;
+    height: 26px;
+    border: 1.5px solid var(--ouro-brilho);
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 9px;
+    color: var(--sangue-vivo);
+    background: radial-gradient(circle, rgba(184, 12, 9, 0.35), transparent);
+    box-shadow: 0 0 10px rgba(212, 175, 55, 0.4);
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .nav-btn {
+    position: relative;
+    padding: 7px 12px;
+    background: transparent;
+    border: none;
+    color: var(--texto-dim);
+    font: 700 12px/1 var(--font-mk);
+    letter-spacing: 1.3px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: color 0.2s, text-shadow 0.2s;
+  }
+  .nav-btn:hover {
+    color: var(--ouro-brilho);
+    text-shadow: 0 0 10px rgba(255, 224, 125, 0.5);
+  }
+  .nav-btn[aria-current="true"] {
+    color: var(--ouro-brilho);
+    text-shadow: 0 0 12px rgba(255, 224, 125, 0.65);
+  }
+  .nav-btn[aria-current="true"]::after {
+    content: "";
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: -3px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--ouro-brilho), transparent);
+  }
+
+  /* Seletor de Arena */
+  .arena-picker {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .arena-picker label {
+    font: 700 10px/1 var(--font-mk);
+    color: var(--ouro);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .arena-select {
+    max-width: 195px;
+    padding: 6px 9px;
+    background: rgba(16, 11, 10, 0.92);
+    border: 1px solid var(--borda-ouro);
+    color: var(--ouro-brilho);
+    font: 600 12px/1 var(--font-ui);
+    cursor: pointer;
+    outline: none;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  .arena-select:hover, .arena-select:focus { border-color: var(--ouro-brilho); }
+
+  .random-arena-btn {
+    padding: 6px 9px;
+    background: linear-gradient(180deg, rgba(212, 175, 55, 0.25), rgba(184, 12, 9, 0.35));
+    border: 1px solid var(--borda-ouro);
+    color: var(--ouro-brilho);
+    font: 800 10px/1 var(--font-mk);
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .random-arena-btn:hover {
+    background: var(--ouro-brilho);
+    color: #000;
+    box-shadow: 0 0 12px rgba(255, 224, 125, 0.6);
+  }
+
+  /* TELA INICIAL COMPACTA E RENDERIZADA */
+  .hero-mk {
+    min-height: calc(100vh - 115px);
+    max-width: 820px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 16px 10px;
+  }
+
+  .mk-kicker {
+    font: 800 11px/1 var(--font-mk);
+    letter-spacing: 3.5px;
+    color: var(--sangue-vivo);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
+  }
+
+  .hero-mk h1 {
+    margin: 0;
+    font: 900 clamp(24px, 4.2vw, 44px)/1.1 var(--font-mk);
+    text-transform: uppercase;
+    letter-spacing: 1.8px;
+    background: linear-gradient(180deg, #ffffff 0%, var(--ouro-brilho) 45%, #9e7418 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 5px 16px rgba(0, 0, 0, 0.98));
+  }
+
+  .hero-sub {
+    margin: 8px 0 20px;
+    font: 600 16px/1.3 var(--font-ui);
+    color: var(--texto);
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+  }
+
+  .mk-menu {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(160px, 200px));
+    gap: 12px;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .mk-option {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 13px 15px;
+    background: linear-gradient(180deg, rgba(28, 20, 18, 0.85) 0%, rgba(10, 7, 7, 0.92) 100%);
+    border: 1px solid var(--borda-ouro);
+    border-bottom: 3px solid var(--ouro);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    color: var(--texto);
+    font: 800 13px/1 var(--font-mk);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    transition: all 0.22s ease;
+  }
+  .mk-option small { font: 600 10px/1 var(--font-ui); color: var(--texto-dim); }
+  .mk-option:hover, .mk-option:focus-visible {
+    background: linear-gradient(180deg, rgba(184, 12, 9, 0.55) 0%, rgba(18, 11, 10, 0.95) 100%);
+    border-color: var(--ouro-brilho);
+    color: var(--ouro-brilho);
+    transform: translateY(-3px);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.85), 0 0 16px rgba(212, 175, 55, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    outline: none;
+  }
+
+  /* SEÇÕES INTERNAS RENDERIZADAS */
+  main { max-width: 780px; margin: 12px auto 0; }
+
+  .section-header { text-align: center; margin-bottom: 16px; }
+  .section-header span {
+    font: 700 10px/1 var(--font-mk);
+    letter-spacing: 3px;
+    color: var(--sangue-vivo);
+    text-transform: uppercase;
+    text-shadow: 0 2px 6px #000;
+  }
+  .section-header h2 {
+    margin: 4px 0 0;
+    font: 900 clamp(20px, 3vw, 27px)/1.1 var(--font-mk);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--ouro-brilho);
+    text-shadow: 0 4px 14px rgba(0, 0, 0, 0.95);
+  }
+  .ornament {
+    height: 1px;
+    width: 190px;
+    margin: 8px auto 0;
+    background: linear-gradient(90deg, transparent, var(--ouro-brilho), transparent);
+  }
+
+  /* KOMBATANT BIO */
+  .bio-card {
+    background: linear-gradient(180deg, rgba(22, 16, 14, 0.86), rgba(10, 7, 7, 0.92));
+    border: 1px solid var(--borda-ouro);
+    border-left: 3px solid var(--ouro-brilho);
+    padding: 18px;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+  .kard-tags {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .kard-pill {
+    padding: 8px 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(212, 175, 55, 0.25);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+  .kard-pill b {
+    display: block;
+    font: 700 9px/1 var(--font-mk);
+    color: var(--ouro);
+    margin-bottom: 3px;
+  }
+  .kard-pill span { font-size: 14px; font-weight: 600; }
+
+  .mk-bars { display: grid; gap: 10px; margin-top: 12px; }
+  .mk-bar-head {
+    display: flex;
+    justify-content: space-between;
+    font: 700 12px/1 var(--font-ui);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .mk-bar-track {
+    height: 7px;
+    background: rgba(0, 0, 0, 0.6);
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    box-shadow: inset 0 1px 3px #000;
+  }
+  .mk-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--sangue), var(--ouro), var(--ouro-brilho));
+    box-shadow: 0 0 8px rgba(247, 217, 107, 0.45);
+  }
+
+  /* SPECIAL MOVES */
+  .moves-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+  }
+  .move-card {
+    background: linear-gradient(180deg, rgba(24, 17, 15, 0.88), rgba(11, 8, 8, 0.94));
+    border: 1px solid rgba(212, 175, 55, 0.28);
+    border-left: 3px solid var(--cor);
+    padding: 12px 14px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  .move-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+  }
+  .move-name { font: 800 14px/1 var(--font-mk); color: #fff; }
+  .move-tag {
+    font: 700 9px/1 var(--font-mono);
+    padding: 2px 6px;
+    border: 1px solid var(--cor);
+    color: var(--cor);
+  }
+  .move-input {
+    font: 11px/1.2 var(--font-mono);
+    color: var(--ouro-brilho);
+    background: rgba(0, 0, 0, 0.65);
+    padding: 4px 7px;
+    margin: 5px 0;
+  }
+  .move-desc { margin: 0; font-size: 13px; color: var(--texto-dim); }
+
+  /* KLASSIC TOWER */
+  .tower-list { display: flex; flex-direction: column; gap: 10px; }
+  .tower-tier {
+    display: grid;
+    grid-template-columns: 64px 1fr;
+    background: linear-gradient(180deg, rgba(24, 17, 15, 0.88), rgba(11, 8, 8, 0.94));
+    border: 1px solid var(--borda-ouro);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  .tier-rank {
+    background: linear-gradient(180deg, var(--sangue), #2c0202);
+    border-right: 1px solid var(--borda-ouro);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+  }
+  .tier-rank small { font: 700 8px/1 var(--font-mk); color: var(--ouro); }
+  .tier-rank strong { font: 900 20px/1.1 var(--font-mk); color: #fff; }
+  .tier-body { padding: 12px 16px; }
+  .tier-body h3 { margin: 0 0 4px; font: 800 15px/1.2 var(--font-mk); color: var(--ouro-brilho); }
+  .tier-body p { margin: 0 0 8px; font-size: 14px; }
+  .tier-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .tier-tech { font: 11px/1 var(--font-mono); color: #00ff66; }
+  .tier-link {
+    padding: 5px 11px;
+    background: rgba(212, 175, 55, 0.16);
+    border: 1px solid var(--ouro);
+    color: var(--ouro-brilho);
+    font: 700 10px/1 var(--font-mk);
+    text-decoration: none;
+    transition: all 0.2s;
+  }
+  .tier-link:hover { background: var(--ouro-brilho); color: #000; }
+
+  /* ONLINE MATCH (CONTATO) */
+  .vs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+  }
+  .vs-card {
+    background: linear-gradient(180deg, rgba(24, 17, 15, 0.88), rgba(11, 8, 8, 0.94));
+    border: 1px solid var(--borda-ouro);
+    padding: 16px;
+    text-align: center;
+    text-decoration: none;
+    color: var(--texto);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    transition: all 0.2s;
+  }
+  .vs-card:hover {
+    border-color: var(--ouro-brilho);
+    transform: translateY(-3px);
+    box-shadow: 0 16px 32px rgba(0, 0, 0, 0.9), 0 0 14px rgba(212, 175, 55, 0.3);
+  }
+  .vs-card span { font: 700 9px/1 var(--font-mk); color: var(--sangue-vivo); letter-spacing: 2px; }
+  .vs-card strong { font: 800 15px/1.2 var(--font-mk); color: var(--ouro-brilho); }
+  .vs-card small { font: 12px/1.2 var(--font-mono); color: var(--texto-dim); word-break: break-all; }
+
+  @media (max-width: 720px) {
+    .nav-links { display: none; }
+    .arena-picker label { display: none; }
+    .arena-select { max-width: 145px; }
+    .mk-menu { grid-template-columns: 1fr; max-width: 280px; }
+    body { padding-bottom: 62px; }
+    .mobile-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      display: flex;
+      justify-content: space-around;
+      background: rgba(8, 5, 5, 0.96);
+      border-top: 1px solid var(--borda-ouro);
+      padding: 6px 4px;
+    }
+    .mobile-bar button {
+      background: none;
+      border: none;
+      color: var(--texto-dim);
+      font: 700 10px/1 var(--font-mk);
+      text-transform: uppercase;
+      padding: 6px;
+    }
+    .mobile-bar button[aria-current="true"] { color: var(--ouro-brilho); }
+  }
+  @media (min-width: 721px) {
+    .mobile-bar { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Camadas de Fundo Renderizado -->
+<div class="arena-backdrop" id="arenaBackdrop"></div>
+<div class="arena-lighting"></div>
+<canvas id="embers-canvas"></canvas>
+
+<!-- Barra Superior -->
+<header class="mk-nav">
+  <button class="mk-brand" data-ir="inicio" type="button">
+    <span class="mk-crest">MK</span>
+    <span>JOAO VICTOR</span>
+  </button>
+
+  <ul class="nav-links">
+    <li><button class="nav-btn" data-ir="inicio" aria-current="true">Início</button></li>
+    <li><button class="nav-btn" data-ir="sobre">Sobre</button></li>
+    <li><button class="nav-btn" data-ir="skills">Skills</button></li>
+    <li><button class="nav-btn" data-ir="projetos">Projetos</button></li>
+    <li><button class="nav-btn" data-ir="contato">Contato</button></li>
+  </ul>
+
+  <div class="arena-picker">
+    <label for="arenaSelect">Arena:</label>
+    <select class="arena-select" id="arenaSelect" aria-label="Escolher arena oficial">
+      <option disabled selected>Carregando arenas...</option>
+    </select>
+    <button class="random-arena-btn" id="randomArenaBtn" type="button" title="Sortear Arena Aleatória">RND</button>
+  </div>
+</header>
+
+<!-- TELA INICIAL -->
+<section class="hero-mk" id="inicio">
+  <div class="mk-kicker">MORTAL KOMBAT // PORTFÓLIO</div>
+  <h1>Joao Victor Miranda Dorneles</h1>
+  <p class="hero-sub">Ciência da Computação • PUC-Minas • Belo Horizonte</p>
+
+  <nav class="mk-menu">
+    <button class="mk-option" data-ir="sobre" type="button">
+      <span>Kombatant Bio</span>
+      <small>Sobre mim</small>
+    </button>
+    <button class="mk-option" data-ir="skills" type="button">
+      <span>Special Moves</span>
+      <small>Skills &amp; Kombos</small>
+    </button>
+    <button class="mk-option" data-ir="projetos" type="button">
+      <span>Klassic Tower</span>
+      <small>Projetos</small>
+    </button>
+    <button class="mk-option" data-ir="contato" type="button">
+      <span>Online Match</span>
+      <small>Contato</small>
+    </button>
+  </nav>
+</section>
+
+<!-- TELAS INTERNAS -->
+<main>
+  <section id="sobre" hidden>
+    <div class="section-header">
+      <span>CHOOSE YOUR DESTINY</span>
+      <h2>Kombatant Bio</h2>
+      <div class="ornament"></div>
+    </div>
+
+    <div class="bio-card">
+      <div class="kard-tags">
+        <div class="kard-pill"><b>CLASSE</b><span>Ciência da Computação</span></div>
+        <div class="kard-pill"><b>TEMPLO</b><span>PUC-Minas</span></div>
+        <div class="kard-pill"><b>REINO</b><span>Belo Horizonte - MG</span></div>
+        <div class="kard-pill"><b>STATUS</b><span>Aberto a Estágio</span></div>
+      </div>
+
+      <p>Oi, eu sou o Joao Victor Miranda Dorneles. Estudo Ciências da Computação na PUC-Minas e desenvolvo projetos que vão desde programação estruturada e hardware com Arduino até interfaces web modernas.</p>
+
+      <div class="mk-bars">
+        <div>
+          <div class="mk-bar-head"><span>Algoritmos &amp; Estruturas (C / C++ / Java)</span><span>90%</span></div>
+          <div class="mk-bar-track"><div class="mk-bar-fill" style="width:90%"></div></div>
+        </div>
+        <div>
+          <div class="mk-bar-head"><span>Desenvolvimento Web (HTML / CSS / JS)</span><span>100%</span></div>
+          <div class="mk-bar-track"><div class="mk-bar-fill" style="width:100%"></div></div>
+        </div>
+        <div>
+          <div class="mk-bar-head"><span>Hardware &amp; Embarcados (Arduino)</span><span>80%</span></div>
+          <div class="mk-bar-track"><div class="mk-bar-fill" style="width:80%"></div></div>
+        </div>
+        <div>
+          <div class="mk-bar-head"><span>Versionamento &amp; Git</span><span>82%</span></div>
+          <div class="mk-bar-track"><div class="mk-bar-fill" style="width:82%"></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="skills" hidden>
+    <div class="section-header">
+      <span>ARSENAL &amp; TÉCNICAS</span>
+      <h2>Special Moves &amp; Kombos</h2>
+      <div class="ornament"></div>
+    </div>
+    <div class="moves-grid" id="moves-grid"></div>
+  </section>
+
+  <section id="projetos" hidden>
+    <div class="section-header">
+      <span>DESAFIOS CONCLUÍDOS</span>
+      <h2>Klassic Tower // Projetos</h2>
+      <div class="ornament"></div>
+    </div>
+
+   <div class="tower-list">
+      <article class="tower-tier">
+        <div class="tier-rank"><small>ANDAR</small><strong>01</strong></div>
+        <div class="tier-body">
+          <h3>App Mentora</h3>
+          <p>Aplicação interdisciplinar desenvolvida na faculdade focada em mentoria e apoio acadêmico, integrando front-end e lógica de negócio.</p>
+          <div class="tier-footer">
+            <span class="tier-tech">[ HTML5 • CSS3 • JAVASCRIPT • JAVA ]</span>
+            <a class="tier-link" href="https://github.com/joaovictormirandadorneles/App-Mentora-" target="_blank" rel="noopener">Ver Repositorio</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="tower-tier">
+        <div class="tier-rank"><small>ANDAR</small><strong>02</strong></div>
+        <div class="tier-body">
+          <h3>Catálogo de Filmes</h3>
+          <p>Aplicação web interativa para listagem, busca e organização de filmes, desenvolvida na faculdade como prática de front-end e manipulação de dados.</p>
+          <div class="tier-footer">
+            <span class="tier-tech">[ HTML5 • CSS3 • JAVASCRIPT ]</span>
+            <a class="tier-link" href="https://github.com/joaovictormirandadorneles/Filmes" target="_blank" rel="noopener">Ver Repositorio</a>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section id="contato" hidden>
+    <div class="section-header">
+      <span>CHALLENGE ACCEPTED</span>
+      <h2>Online Match // Contato</h2>
+      <div class="ornament"></div>
+    </div>
+
+    <div class="vs-grid">
+      <a class="vs-card" href="https://github.com/joaovictormirandadorneles" target="_blank" rel="noopener">
+        <span>GITHUB</span>
+        <strong>Perfil</strong>
+        <small>github.com/joaovictormirandadorneles</small>
+      </a>
+      <a class="vs-card" href="mailto:jvmd1311@gmail.com">
+        <span>MENSAGEM DIRETA</span>
+        <strong>E-mail</strong>
+        <small>jvmd1311@gmail.com</small>
+      </a>
+      <a class="vs-card" href="https://www.instagram.com/joaov_fmdorneles" target="_blank" rel="noopener">
+        <span>REDE SOCIAL</span>
+        <strong>Instagram</strong>
+        <small>@joaov_fmdorneles</small>
+      </a>
+    </div>
+  </section>
+</main>
+
+<!-- Menu Mobile -->
+<nav class="mobile-bar">
+  <button data-ir="inicio" aria-current="true">Início</button>
+  <button data-ir="sobre">Sobre</button>
+  <button data-ir="skills">Skills</button>
+  <button data-ir="projetos">Projetos</button>
+  <button data-ir="contato">Contato</button>
+</nav>
+
+<script>
+const ordem = ['inicio', 'sobre', 'skills', 'projetos', 'contato'];
+
+const SKILLS = [
+  { n: 'C++',        t: 'Fatality',        input: '→ ↓ → + HK (Shadow Kick)',   desc: 'Programação estruturada, ponteiros, memória e performance.', cor: '#00ff66' },
+  { n: 'C',          t: 'Brutality',       input: '← ↓ → + LP (Forceball)',     desc: 'Lógica de programação e arquitetura de baixo nível.', cor: '#38bdf8' },
+  { n: 'Java',       t: 'Fatality',        input: '↓ ← + HP (Rising Shadow)',   desc: 'Orientação a Objetos, classes, herança e sistemas.', cor: '#00e5ff' },
+  { n: 'Git',        t: 'Brutality',       input: '← ← + HP (Time Rewind)',     desc: 'Controle de versão, branches, merge e histórico de código.', cor: '#ff2424' },
+  { n: 'JavaScript', t: 'Special Move',    input: '↓ → + HK (Nut Punch)',       desc: 'DOM, eventos, consumo de APIs e interatividade web.', cor: '#f7d96b' },
+  { n: 'Arduino',    t: 'Special Move',    input: '← → + LK (Hardware)',        desc: 'Sensores, atuadores e prototipação eletrônica.', cor: '#ff5500' },
+  { n: 'HTML5',      t: 'Kombo Básico',    input: '→ + LP (Jab)',               desc: 'Estruturação semântica para aplicações web.', cor: '#ff6b35' },
+  { n: 'CSS3',       t: 'Kombo Básico',    input: '↓ + LK (Sweep)',             desc: 'Layouts responsivos, Grid, Flexbox e efeitos visuais.', cor: '#60a5fa' },
+  { n: 'GitHub',     t: 'Kameo Assist',    input: '↑ + R1 (Cloud Deploy)',      desc: 'Repositórios, pull requests, colaboração e GitHub Pages.', cor: '#c084fc' },
+  { n: 'IA',         t: 'Kameo Assist',    input: '→ + R1 (Neural Support)',    desc: 'Uso estratégico de IA para produtividade, debug e aprendizado.', cor: '#e879f9' }
+];
+
+function montarMoves() {
+  const grid = document.getElementById('moves-grid');
+  SKILLS.forEach(s => {
+    const el = document.createElement('article');
+    el.className = 'move-card';
+    el.style.setProperty('--cor', s.cor);
+    el.innerHTML = `
+      <div class="move-top">
+        <span class="move-name">${s.n}</span>
+        <span class="move-tag">${s.t}</span>
+      </div>
+      <div class="move-input">${s.input}</div>
+      <p class="move-desc">${s.desc}</p>
+    `;
+    grid.appendChild(el);
+  });
+}
+
+function mostrarPainel(id) {
+  const noInicio = id === 'inicio';
+  document.getElementById('inicio').hidden = !noInicio;
+  document.querySelectorAll('main > section').forEach(p => { p.hidden = p.id !== id; });
+  document.querySelectorAll('[data-ir]').forEach(btn => {
+    btn.setAttribute('aria-current', btn.dataset.ir === id ? 'true' : 'false');
+  });
+  window.scrollTo(0, 0);
+}
+
+const arenaSelect = document.getElementById('arenaSelect');
+function trocarArena(url) {
+  if (!url) return;
+  document.documentElement.style.setProperty('--bg-arena', `url('${url}')`);
+  arenaSelect.value = url;
+  try { localStorage.setItem('mk_wiki_arena', url); } catch (e) {}
+}
+
+arenaSelect.addEventListener('change', e => trocarArena(e.target.value));
+
+document.getElementById('randomArenaBtn').addEventListener('click', () => {
+  const opcoes = Array.from(arenaSelect.querySelectorAll('option:not([disabled])'));
+  if (!opcoes.length) return;
+  const sorteada = opcoes[Math.floor(Math.random() * opcoes.length)];
+  trocarArena(sorteada.value);
+});
+
+// Busca arenas oficiais em alta definição direto da API da Mortal Kombat Wiki
+async function carregarArenasOficiais() {
+  const titulosArenas = [
+    "Shang Tsung's Courtyard",
+    'The Pit',
+    'Sun Do Festival',
+    'Wu Shi Academy',
+    'Dead Pool',
+    'Living Forest',
+    "Goro's Lair",
+    'Netherrealm',
+    'Sky Temple',
+    'Lin Kuei Temple',
+    'Shaolin Trap Dungeon',
+    'Outworld Marketplace',
+    'Soul Chamber',
+    "Kahn's Arena",
+    'Subway',
+    'The Temple',
+    'Shirai Ryu Fire Garden',
+    'Black Dragon Fight Club',
+    'Kronika\'s Hourglass',
+    'Sea of Blood'
+  ];
+
+  try {
+    const endpoint = 'https://mortalkombat.fandom.com/api.php?action=query&format=json&origin=*&prop=pageimages&piprop=original&titles=' +
+      encodeURIComponent(titulosArenas.join('|'));
+
+    const res = await fetch(endpoint);
+    const data = await res.json();
+    const pages = Object.values(data.query.pages || {});
+
+    arenaSelect.innerHTML = '';
+    const validas = [];
+
+    pages.forEach(page => {
+      if (page.original && page.original.source) {
+        const opt = document.createElement('option');
+        opt.value = page.original.source;
+        opt.textContent = page.title;
+        arenaSelect.appendChild(opt);
+        validas.push(page.original.source);
+      }
+    });
+
+    if (validas.length > 0) {
+      const salva = localStorage.getItem('mk_wiki_arena');
+      if (salva && validas.includes(salva)) {
+        trocarArena(salva);
+      } else {
+        trocarArena(validas[0]);
+      }
+    } else {
+      arenaSelect.innerHTML = '<option disabled>Nenhuma arena disponível</option>';
+    }
+  } catch (err) {
+    arenaSelect.innerHTML = '<option disabled>Erro ao conectar na Wiki</option>';
+  }
+}
+
+// Efeito de Brasas / Partículas Renderizadas no Fundo
+(function iniciarBrasas() {
+  const canvas = document.getElementById('embers-canvas');
+  const ctx = canvas.getContext('2d');
+  let w = canvas.width = window.innerWidth;
+  let h = canvas.height = window.innerHeight;
+
+  window.addEventListener('resize', () => {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  });
+
+  const brasas = Array.from({ length: 42 }, () => ({
+    x: Math.random() * w,
+    y: Math.random() * h,
+    r: Math.random() * 2 + 0.6,
+    vy: -(Math.random() * 0.55 + 0.2),
+    vx: (Math.random() - 0.5) * 0.35,
+    alpha: Math.random() * 0.65 + 0.2
+  }));
+
+  function loop() {
+    ctx.clearRect(0, 0, w, h);
+    for (const b of brasas) {
+      b.x += b.vx;
+      b.y += b.vy;
+      if (b.y < -10) { b.y = h + 10; b.x = Math.random() * w; }
+      if (b.x < -10) b.x = w + 10;
+      if (b.x > w + 10) b.x = -10;
+
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255, 190, 85, ${b.alpha})`;
+      ctx.shadowBlur = 8;
+      ctx.shadowColor = '#ff7700';
+      ctx.fill();
+    }
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+
+document.querySelectorAll('[data-ir]').forEach(el => {
+  el.addEventListener('click', () => mostrarPainel(el.dataset.ir));
+});
+
+document.addEventListener('keydown', e => {
+  const n = parseInt(e.key, 10);
+  if (n >= 1 && n <= ordem.length) mostrarPainel(ordem[n - 1]);
+});
+
+montarMoves();
+carregarArenasOficiais();
+</script>
+</body>
+</html>
