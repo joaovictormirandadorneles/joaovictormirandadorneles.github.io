@@ -594,7 +594,7 @@
       <div class="ornament"></div>
     </div>
 
-   <div class="tower-list">
+    <div class="tower-list">
       <article class="tower-tier">
         <div class="tier-rank"><small>ANDAR</small><strong>01</strong></div>
         <div class="tier-body">
@@ -718,7 +718,6 @@ document.getElementById('randomArenaBtn').addEventListener('click', () => {
   trocarArena(sorteada.value);
 });
 
-// Busca arenas oficiais em alta definição direto da API da Mortal Kombat Wiki
 async function carregarArenasOficiais() {
   const titulosArenas = [
     "Shang Tsung's Courtyard",
@@ -739,7 +738,7 @@ async function carregarArenasOficiais() {
     'The Temple',
     'Shirai Ryu Fire Garden',
     'Black Dragon Fight Club',
-    'Kronika\'s Hourglass',
+    "Kronika's Hourglass",
     'Sea of Blood'
   ];
 
@@ -779,7 +778,6 @@ async function carregarArenasOficiais() {
   }
 }
 
-// Efeito de Brasas / Partículas Renderizadas no Fundo
 (function iniciarBrasas() {
   const canvas = document.getElementById('embers-canvas');
   const ctx = canvas.getContext('2d');
