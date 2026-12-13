@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contribuições estilo Pac-Man</title>
+<style>
+  body { margin: 0; padding: 24px; background: #0d1117; color: #c9d1d9; font-family: system-ui, sans-serif; }
+  h2 { font-size: 18px; font-weight: 500; margin: 0 0 14px; }
+  /* o canvas encolhe junto com a tela, mantendo a proporção */
+  canvas { display: block; max-width: 100%; height: auto; }
+</style>
+</head>
+<body>
+
+<h2>Minhas contribuições no GitHub</h2>
+<canvas id="pacman" role="img" aria-label="Gráfico de contribuições do GitHub com um Pac-Man comendo os quadrados e fantasmas passeando"></canvas>
+
+<script>
+// troca pelo teu usuário do GitHub pra puxar os dados reais
+const USUARIO = 'seu-usuario-aqui';
+
+// o gráfico do GitHub tem 53 semanas (colunas) e 7 dias (linhas)
+const COLUNAS = 53;
+const LINHAS = 7;
+const TAMANHO = 14;
+const GAP = 4;
+const PASSO = TAMANHO + GAP;
+
+// quantos quadradinhos o Pac-Man anda por segundo
+const VELOCIDADE = 18;
+
+// do vazio (0) até o mais verde (4), mesmas cores do GitHub no tema escuro
+const CORES = ['#161b22', '#0e4429', '#006d32', '#26a641', '#39d353'];
+const CORES_FANTASMAS = ['#ff0000', '#ffb8ff', '#00ffff'];
+
+const canvas = document.getElementById('pacman');
+const ctx = canvas.getContext('2d');
+const dpr = window.devicePixelRatio || 1;
+const largura = COLUNAS * PASSO - GAP;
+const altura = LINHAS * PASSO - GAP;
+
+// multiplica pelo dpr pra não ficar borrado em tela retina
+canvas.width = largura * dpr;
+canvas.height = altura * dpr;
+canvas.style.width = largura + 'px';
+ctx.scale(dpr, dpr);
+
+let dados = [];
+let grade = [];
+let caminho = [];
+let fantasmas = [];
+let pos = 0;
+let tempo = 0;
+let ultimo = 0;
+
+// dados falsos só pra testar quando a API não responde
+function gerarDados() {
+  const d = [];
+  for (let c = 0; c < COLUNAS; c++) {
+    d.push([]);
+    for (let r = 0; r < LINHAS; r++) {
+      const vazio = Math.random() < 0.6;
+      d[c].push(vazio ? 0 : Math.ceil(Math.random() * 4));
+    }
+  }
+  return d;
+}
+
+// busca os níveis (0 a 4) de cada dia numa API pública de contribuições
+async function carregarDados() {
+  try {
+    const url = 'https://github-contributions-api.jogruber.de/v4/' + USUARIO + '?y=last';
+    const resp = await fetch(url);
+    const lista = (await resp.json()).contributions;
+
+    const d = Array.from({ length: COLUNAS }, () => Array(LINHAS).fill(0));
+
+    // o primeiro dia quase nunca cai num domingo, então pula as linhas de cima
+    const offset = new Date(lista[0].date + 'T00:00:00').getDay();
+
+    lista.forEach((dia, i) => {
+      const c = Math.floor((i + offset) / LINHAS);
+      const r = (i + offset) % LINHAS;
+      if (c < COLUNAS) d[c][r] = dia.level;
+    });
+    return d;
+  } catch (erro) {
+    // sem internet, usuário errado ou rodando local: cai nos dados falsos
+    return gerarDados();
+  }
+}
+
+// o Pac-Man anda em cobrinha: desce uma coluna, sobe a próxima, e assim vai
+function criarCaminho() {
+  const p = [];
+  for (let c = 0; c < COLUNAS; c++) {
+    for (let i = 0; i < LINHAS; i++) {
+      const r = c % 2 === 0 ? i : LINHAS - 1 - i;
+      p.push([c, r]);
+    }
+  }
+  return p;
+}
+
+// t vai de 0 a 1 e indica o quanto o fantasma já andou até o próximo quadrado
+function criarFantasma(cor) {
+  const c = Math.floor(Math.random() * COLUNAS);
+  const r = Math.floor(Math.random() * LINHAS);
+  return { c: c, r: r, nc: c, nr: r, t: 1, cor: cor };
+}
+
+// os fantasmas só vagam por aí, sem perseguir ninguém (nem tem colisão, pra ficar simples)
+function moverFantasma(f, dt) {
+  f.t += dt * 6;
+  if (f.t < 1) return;
+
+  f.c = f.nc;
+  f.r = f.nr;
+  f.t = 0;
+
+  // sorteia um vizinho que ainda esteja dentro da grade
+  const opcoes = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dc, dr]) => {
+    const c = f.c + dc;
+    const r = f.r + dr;
+    return c >= 0 && c < COLUNAS && r >= 0 && r < LINHAS;
+  });
+  const [dc, dr] = opcoes[Math.floor(Math.random() * opcoes.length)];
+  f.nc = f.c + dc;
+  f.nr = f.r + dr;
+}
+
+function desenharGrade() {
+  for (let c = 0; c < COLUNAS; c++) {
+    for (let r = 0; r < LINHAS; r++) {
+      ctx.fillStyle = CORES[grade[c][r]];
+      ctx.beginPath();
+      ctx.roundRect(c * PASSO, r * PASSO, TAMANHO, TAMANHO, 3);
+      ctx.fill();
+    }
+  }
+}
+
+// dir é o ângulo pra onde ele olha: 0 = direita, PI/2 = baixo
+function desenharPacman(x, y, dir) {
+  // a boca abre e fecha seguindo um seno
+  const boca = Math.abs(Math.sin(tempo * 10)) * 0.6;
+  ctx.fillStyle = '#ffeb3b';
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.arc(x, y, TAMANHO * 0.7, dir + boca, dir + Math.PI * 2 - boca);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function desenharFantasma(x, y, cor) {
+  const r = TAMANHO * 0.7;
+
+  // cabeça redonda e barra ondulada embaixo
+  ctx.fillStyle = cor;
+  ctx.beginPath();
+  ctx.arc(x, y, r, Math.PI, 0);
+  ctx.lineTo(x + r, y + r);
+  ctx.lineTo(x + r * 0.5, y + r * 0.6);
+  ctx.lineTo(x, y + r);
+  ctx.lineTo(x - r * 0.5, y + r * 0.6);
+  ctx.lineTo(x - r, y + r);
+  ctx.closePath();
+  ctx.fill();
+
+  // olhos
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.arc(x - r * 0.35, y - r * 0.1, r * 0.28, 0, Math.PI * 2);
+  ctx.arc(x + r * 0.35, y - r * 0.1, r * 0.28, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#1a237e';
+  ctx.beginPath();
+  ctx.arc(x - r * 0.3, y - r * 0.1, r * 0.12, 0, Math.PI * 2);
+  ctx.arc(x + r * 0.4, y - r * 0.1, r * 0.12, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+// anda o Pac-Man, come o quadrado onde ele está e move os fantasmas
+function atualizar(dt) {
+  tempo += dt;
+  pos += VELOCIDADE * dt;
+
+  // chegou no fim: restaura os quadrados e começa de novo
+  if (pos >= caminho.length - 1) {
+    pos = 0;
+    grade = dados.map(col => col.slice());
+  }
+
+  const [c, r] = caminho[Math.floor(pos)];
+  grade[c][r] = 0;
+
+  fantasmas.forEach(f => moverFantasma(f, dt));
+}
+
+function desenhar() {
+  ctx.clearRect(0, 0, largura, altura);
+  desenharGrade();
+
+  // pos é fracionário, então interpola entre o quadrado atual e o próximo
+  const i = Math.floor(pos);
+  const a = caminho[i];
+  const b = caminho[Math.min(i + 1, caminho.length - 1)];
+  const f = pos - i;
+  const x = (a[0] + (b[0] - a[0]) * f) * PASSO + TAMANHO / 2;
+  const y = (a[1] + (b[1] - a[1]) * f) * PASSO + TAMANHO / 2;
+  const dir = Math.atan2(b[1] - a[1], b[0] - a[0]);
+  desenharPacman(x, y, dir);
+
+  fantasmas.forEach(g => {
+    const gx = (g.c + (g.nc - g.c) * g.t) * PASSO + TAMANHO / 2;
+    const gy = (g.r + (g.nr - g.r) * g.t) * PASSO + TAMANHO / 2;
+    desenharFantasma(gx, gy, g.cor);
+  });
+}
+
+function loop(agora) {
+  // limita o dt pra nada pular se a aba ficar em segundo plano
+  const dt = Math.min((agora - ultimo) / 1000, 0.05);
+  ultimo = agora;
+  atualizar(dt);
+  desenhar();
+  requestAnimationFrame(loop);
+}
+
+async function iniciar() {
+  dados = await carregarDados();
+  grade = dados.map(col => col.slice());
+  caminho = criarCaminho();
+  fantasmas = CORES_FANTASMAS.map(criarFantasma);
+
+  // quem pediu menos animação no sistema vê só a imagem parada
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    desenhar();
+    return;
+  }
+  ultimo = performance.now();
+  requestAnimationFrame(loop);
+}
+
+iniciar();
+</script>
+</body>
+</html>
